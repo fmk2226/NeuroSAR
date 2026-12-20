@@ -1,0 +1,1 @@
+﻿run_id,evidence_level,chip_id,corner,temp_C,vdd_V,fs_Hz,fin_Hz,amplitude_dBFS,bias_uA,cdec_pF,method,weight_bits,SNDR_dB,SFDR_dB,ENOB_bit,INL_peak_LSB,DNL_peak_LSB,P_core_uW,P_ref_uW,P_cal_uW,P_total_uW,FoM_fJ_step,digital_area_um2,baseline_id,saving_pct,notes

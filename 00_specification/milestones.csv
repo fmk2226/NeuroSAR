@@ -1,0 +1,8 @@
+﻿stage,priority,acceptance_evidence,status
+M1,required,Bit-level ideal model and reference-network model; error sources are reproducible,pending
+M2,required,"Comparison of uncalibrated, bit-weight, memory-polynomial, and lightweight-MLP results on the same test set",pending
+M3,required,Transistor-level front-end schematic and Verilog-A timing control; exported decisions and reference waveforms,pending
+M4,required,"Floating-point training, QAT, integer inference model, and test vectors",pending
+M5,required,"Bit-exact RTL comparison with the fixed-point model, synthesis, switching activity, and power estimate",pending
+M6,optional,"Partial DRC, LVS, PEX, and pre- versus post-layout simulation comparison",pending
+M7,required,Total-power curve and conclusion under the same sampling-rate and ENOB constraints,pending

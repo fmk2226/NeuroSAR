@@ -1,0 +1,1 @@
+﻿run_id,chip_id,sequence_id,n,time_s,vin_diff_V,raw_bits_msb_first,K,raw_code,ideal_code,vref_probe_V,bias_uA,cdec_pF,fs_Hz,fin_Hz,corner,temp_C,split

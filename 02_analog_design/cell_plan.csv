@@ -1,0 +1,11 @@
+﻿library,cell,planned_views,task,status
+NeuroSAR_Analog,unit_cap,schematic symbol,Check process capacitor and mismatch models,planned
+NeuroSAR_Analog,cdac,schematic symbol layout*,Switching charge and bit weights,planned
+NeuroSAR_Analog,sampling_switch,schematic symbol,On-resistance and sampling settling,planned
+NeuroSAR_Analog,strongarm_comp,schematic symbol,"Delay, offset, and kickback",planned
+NeuroSAR_Analog,vref_buffer,schematic symbol layout*,"Bias, stability, and load recovery",planned
+NeuroSAR_Analog,decoupling,schematic symbol layout*,Decoupling capacitance and parasitics,planned
+NeuroSAR_Behavior,sar_logic,veriloga symbol,Store every decision,planned
+NeuroSAR_Top,sar_adc_top,schematic symbol,Close the conversion loop,planned
+NeuroSAR_TB,tb_reference,schematic,Reference network transient,planned
+NeuroSAR_TB,tb_sar,schematic,Full conversion and data export,planned

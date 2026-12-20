@@ -1,0 +1,12 @@
+﻿signal,signed,width_bits,fraction_bits,scale,zero_point,rounding,overflow
+weighted_code,,,,,,,
+features,,,,,,,
+w1,,,,,,,
+bias1,,,,,,,
+acc1,,,,,,,
+relu1,,,,,,,
+w2,,,,,,,
+bias2,,,,,,,
+acc2,,,,,,,
+residual,,,,,,,
+output_code,,,,,,,
