@@ -9,7 +9,7 @@ Checks that the behavioral model, the Python fixed-point model, and the calibrat
 | Path | Description |
 |---|---|
 | `test_demo.py` | Unit tests for the illustrative model. See [01_behavioral_model](../01_behavioral_model/README.md) for coverage |
-| `test_sar.py` | Full-range binary and redundant search, integer reconstruction, reference loading, matched timing and history |
+| `test_sar.py` | Both searches, reconstruction, loading, matched timing, fixed-threshold error direction and the effect of the last switch-back on history and digital features |
 | `test_calibration.py` | Decision-only features, recursive state, valid cycles and reset |
 | `test_budget.py` | Network costs, power limits, unit conversion and infeasible cases |
 | `vectors/` | Test vectors. `vector_schema.csv` is the header |

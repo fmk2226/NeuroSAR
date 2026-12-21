@@ -1,11 +1,15 @@
-"""Single-ended top-plate sampling with a lumped reference network."""
+"""Single-ended CDAC with an inverted top-plate sample and a lumped reference.
+
+The top plate starts at Vcm - Vin. The comparator threshold Vcm is fixed,
+independent of the drooping reference that drives the bottom plates.
+"""
 
 from dataclasses import dataclass
 from math import exp, isfinite
 
 
 def switching_charge(accepted: int, weight: int, levels: int) -> tuple[float, float]:
-    """Return nominal trial and additional rejection charge in C_total * VREF units."""
+    """Return trial and rejection charges in C_total * VREF units, including the last trial."""
     if accepted < 0 or weight <= 0 or accepted + weight >= levels:
         raise ValueError("Expected valid CDAC weights including a grounded dummy")
     a, f = accepted / levels, weight / levels

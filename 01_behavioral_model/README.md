@@ -40,7 +40,21 @@ For positive integer weights, the code overlap at trial i is `1 + sum(later weig
 
 ## Reference model
 
-The single-ended array has a floating top plate, one grounded dummy unit and bottom plates initially at ground. Normalize charge by `C_total × VREF` and voltage by the nominal reference. With accepted fraction a and trial fraction f, the trial draws nominal charge `f(1 − a − f)`. On rejection, disconnect the trial capacitor from VREF before grounding it. The retained array draws an additional `a f` before the following trial.
+### Input polarity and threshold
+
+The single-ended model samples `Vcm − Vin` on the top plate with all bottom plates grounded. The top plate then floats. The comparator uses a fixed threshold `Vcm` independent of VREF. The array contains `D = 2^output_bits` units including one grounded dummy. With nominal reference `Vref0` and connected fraction `b = trial / D`, the comparison is
+
+```text
+Vin        = vin_lsb × Vref0 / D
+Vtop − Vcm = −Vin + b × Vref0 × (1 − d_after)
+keep       = (Vtop ≤ Vcm) = (vin_lsb ≥ trial × (1 − d_after))
+```
+
+Only the trial voltage follows reference droop. A nonnegative deficit lowers the acceptance threshold in input units. With the configured positive weights and full coverage, the nominal output at a code center can equal or exceed the target. This sign check is specific to this mapping. A threshold or input common mode that tracks VREF requires a new comparison equation.
+
+### Charge and recovery
+
+Normalize charge by `C_total × Vref0`. With accepted fraction a and trial fraction f, the trial draws nominal charge `f(1 − a − f)`. On every rejection, disconnect the trial capacitor from VREF and ground its bottom plate while the retained array is still connected. This draws an additional nominal charge `a f`.
 
 Let r be `C_total / C_dec`, b the fraction connected to the reference after switching and d the fractional deficit. Charge conservation and first-order recovery give
 
@@ -50,7 +64,9 @@ d_switch = d + (1 − d) r q / load
 d_after  = d_switch exp(−Δt / (tau × load))
 ```
 
-Here q is the corresponding normalized charge and `tau = R_out × C_dec`. Compare after recovery using `vin_lsb >= trial × (1 − d_after)`. A rejection has zero extra settling time. After the last decision all retained capacitors disconnect together before reset. Only the unloaded network recovers during the idle interval.
+Here q is the normalized charge for that switch and `tau = R_out × C_dec`. Each comparison samples `decision_deficits` after trial settling, before any switch-back.
+
+The final trial follows the same rule as earlier trials. A rejection incurs the `a f` step with zero additional settling time. An acceptance incurs no such step. Only then do all retained capacitors disconnect together, with no further VREF jump. The unloaded network recovers for `idle_s` to give `next_deficit`. The last switch-back affects the next sample and the [digital charge proxy](../04_deep_learning/README.md), while the latched decision stays unchanged.
 
 The model omits switch resistance, sampling feedthrough, comparator errors and differential topology. Match the CDAC sequence and comparison instants against reference waveforms before using fitted parameters. The behavioral charge estimate alone cannot establish power savings.
 

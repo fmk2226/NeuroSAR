@@ -1,8 +1,9 @@
 """Operation counts and break-even power limits for the calibration datapath."""
 
-from decimal import Decimal
-from math import isfinite
+from fractions import Fraction
 from typing import NamedTuple
+
+from neurosar._numeric import finite_real, positive_integer
 
 
 class MLPCost(NamedTuple):
@@ -12,9 +13,9 @@ class MLPCost(NamedTuple):
 
 def mlp_cost(shape: tuple[int, int, int]) -> MLPCost:
     """Count weights and biases, with one MAC per dense weight."""
-    if len(shape) != 3 or any(type(n) is not int or n < 1 for n in shape):
+    if len(shape) != 3 or not all(map(positive_integer, shape)):
         raise ValueError("Expected three positive integer layer widths")
-    inputs, hidden, outputs = shape
+    inputs, hidden, outputs = map(int, shape)
     macs = inputs * hidden + hidden * outputs
     return MLPCost(macs + hidden + outputs, macs)
 
@@ -31,16 +32,16 @@ def calibration_budget(
 ) -> PowerBudget:
     """Return signed headroom and the MAC energy limit for one operating point."""
     powers = (baseline_uw, core_uw, ref_uw, overhead_uw)
-    if any(type(p) not in (int, float) or not isfinite(p) or p < 0 for p in powers):
+    if any(not finite_real(p) or p < 0 for p in powers):
         raise ValueError("Power values must be finite and nonnegative")
-    if type(fs_hz) not in (int, float) or not isfinite(fs_hz) or fs_hz <= 0:
+    if not finite_real(fs_hz) or float(fs_hz) <= 0:
         raise ValueError("Sampling rate must be finite and positive")
-    if type(macs_per_sample) is not int or macs_per_sample <= 0:
+    if not positive_integer(macs_per_sample):
         raise ValueError("MAC count must be a positive integer")
 
-    # An exact decimal tie must not create a tiny positive MAC budget.
-    baseline, core, ref, overhead = (Decimal(str(p)) for p in powers)
+    # Parse both decimal and rational spellings exactly at the break-even boundary.
+    baseline, core, ref, overhead = (Fraction(str(p)) for p in powers)
     calibration_uw = baseline - core - ref
     mac_uw = float(calibration_uw - overhead)
-    limit = mac_uw * 1e6 / (fs_hz * macs_per_sample) if mac_uw > 0 else None
+    limit = mac_uw * 1e6 / (float(fs_hz) * int(macs_per_sample)) if mac_uw > 0 else None
     return PowerBudget(float(calibration_uw), mac_uw, limit)

@@ -1,4 +1,5 @@
 import unittest
+from fractions import Fraction
 
 from neurosar.calibration import FeatureExtractor
 
@@ -23,7 +24,10 @@ class TestFeatures(unittest.TestCase):
     def test_invalid_cycles_and_reset(self):
         first = self.extractor.step("111", 7)
         self.assertIsNone(self.extractor.step("", float("nan"), valid=False))
-        for bits, code in [("10", 2), ("1x0", 4), (101, 5), ("100", float("inf"))]:
+        for bits, code in [
+            ("10", 2), ("1x0", 4), (101, 5), ("100", float("inf")),
+            ("100", True), ("100", "4"), ("100", float("nan")),
+        ]:
             with self.assertRaises(ValueError):
                 self.extractor.step(bits, code)
         next_sample = self.extractor.step("000", 0)
@@ -40,10 +44,27 @@ class TestFeatures(unittest.TestCase):
         charge2 = extractor.step("00000", 0)["D"][1]
         self.assertEqual(charge1 - charge2, 1 / 64)
 
+    def test_numeric_scalars(self):
+        class Count(int):
+            pass
+
+        extractor = FeatureExtractor(
+            (Count(4), Count(2), Count(1)),
+            alpha=Fraction(1, 2), beta=Fraction(1, 4), msb_count=Count(2),
+        )
+        extractor.step("101", Fraction(21, 4))
+        row = extractor.step("010", Count(2))
+        self.assertEqual(row["C"], (2, 5.25, 0, 2))
+        self.assertEqual(row["D"], (2, 31 / 256, 2))
+        self.assertTrue(all(type(w) is int for w in extractor.weights))
+
     def test_invalid_configuration(self):
         for weights, alpha, beta, msbs in [
             ((4, 0), 0.1, 0, 1), ((1,), 1, 0, 1),
             ((1,), 0, float("nan"), 1), ((1,), 0, 1, 2),
+            ((True,), 0, 1, 1), ((1,), True, 1, 1),
+            ((1,), 0, False, 1), ((1,), 0, 1, True),
+            ((1,), float("inf"), 1, 1), ((1,), 0, float("inf"), 1),
         ]:
             with self.assertRaises(ValueError):
                 FeatureExtractor(weights, alpha=alpha, beta=beta, msb_count=msbs)

@@ -50,6 +50,8 @@ def feature_rows(params, sar, sequence, *, alpha, beta):
 
 The state follows `d[n+1] = alpha * d[n] + beta * q[n]`, with `0 <= alpha < 1` and `beta >= 0`. Replaying the K decisions with the nominal weights gives the digital charge proxy `q[n]`. Sum each trial charge and add the rejection charge only for rejected trials, using [switching_charge](../neurosar/reference/) with a unit dummy capacitor. This proxy assumes a fixed reference and ignores recovery within a conversion. It requires no analog probe or true input value.
 
+Include the last rejection charge in `q[n]` because the [reference model](../01_behavioral_model/README.md) returns the rejected capacitor to ground before releasing the array. That contribution enters the state for the next valid sample.
+
 Split sequences before extracting features. Call `reset()` at resets and chip or sequence boundaries. Missing history, initial state and the first toggle count are zero. Invalid cycles produce no features and leave state unchanged. Record a common warm-up interval and exclude it from scoring. Fit normalization and any learned state coefficients on the training split only.
 
 ## Model selection and quantization

@@ -1,5 +1,5 @@
 ﻿stage,priority,acceptance_evidence,status
-M1,required,"10- and 12-decision SAR searches at matched timing, ideal full-range coverage and reference-network tests separating within-conversion error from inter-sample residue",pending
+M1,required,"10- and 12-decision SAR searches at matched timing, ideal full-range coverage and reference-network tests that reproduce and distinguish within-conversion error and inter-sample residue",pending
 M2,required,"Matched tests of uncalibrated, bit-weight, memory-polynomial and lightweight-MLP methods, recursive-state ablation, model-size and power budgets, and a documented route decision using validation accuracy, complexity and potential net savings",pending
 M3,required,Transistor-level front-end schematic and Verilog-A timing control; exported decisions and reference waveforms,pending
 M4,required,"Floating-point training, QAT, integer inference model, and test vectors",pending

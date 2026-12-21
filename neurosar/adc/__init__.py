@@ -37,7 +37,12 @@ class SAR:
 
     def convert(self, vin_lsb: float, reference: RCReference | None = None,
                 start_deficit: float = 0.0) -> Conversion:
-        """Compare after each trial settles. Pass next_deficit to the next sample."""
+        """Keep a trial when the settled top plate is at or below fixed Vcm.
+
+        vin_lsb represents the magnitude of the inverted sample in nominal LSBs.
+        decision_deficits precede any rejection. next_deficit includes the final
+        switch-back if rejected, array disconnection and unloaded idle recovery.
+        """
         if not 0 <= vin_lsb <= self.levels or not 0 <= start_deficit < 1:
             raise ValueError("Input or normalized reference deficit outside range")
         if reference is None and start_deficit:
@@ -58,7 +63,7 @@ class SAR:
             if keep:
                 code = trial
             elif reference:
-                # Disconnect the rejected capacitor before the following trial.
+                # Ground every rejected trial, including the last, before releasing the array.
                 deficit = reference.switch(deficit, down, code / self.levels, 0.0)
         next_deficit = reference.recover_idle(deficit) if reference else 0.0
         return Conversion("".join(bits), code, tuple(deficits), next_deficit)

@@ -82,6 +82,43 @@ class TestSARSearch(unittest.TestCase):
             with self.assertRaises(ValueError):
                 RCReference(self.params.fs_hz, idle, tau, ratio)
 
+    def test_final_switch_back_and_charge_proxy(self):
+        ref = RCReference(self.params.fs_hz, 100e-9, 200e-9, 0.02)
+        for sar in self.searches:
+            # Identical trials through the last comparison, then reject vs keep.
+            reject = sar.convert(1022.5, ref)
+            keep = sar.convert(1023.5, ref)
+            self.assertEqual(keep.raw_bits, "1" * len(sar.weights))
+            self.assertEqual(reject.raw_bits, keep.raw_bits[:-1] + "0")
+            self.assertEqual(reject.decision_deficits, keep.decision_deficits)
+
+            a, f = 1022 / 1024, 1 / 1024
+            d = keep.decision_deficits[-1]
+            idle = exp(-ref.idle_s / ref.tau_s)
+            r = ref.cdac_over_cdec
+            jump = (1 - d) * r * a * f / (1 + r * a * (1 - a))
+            self.assertAlmostEqual(keep.next_deficit, d * idle, places=15)
+            self.assertAlmostEqual(reject.next_deficit, (d + jump) * idle, places=15)
+
+            # Unit gain and zero memory expose q[n] at the next valid sample.
+            features = FeatureExtractor(sar.weights, alpha=0, beta=1,
+                                        msb_count=self.params.msb_count)
+            features.step(reject.raw_bits, reject.code)
+            q_reject = features.step(keep.raw_bits, keep.code)["D"][1]
+            q_keep = features.step(keep.raw_bits, keep.code)["D"][1]
+            self.assertEqual(q_reject - q_keep, a * f)
+
+    def test_fixed_threshold_droop_direction(self):
+        ref = RCReference(self.params.fs_hz, 100e-9, 200e-9, 0.02)
+        for sar in self.searches:
+            first = sar.convert(0, ref).decision_deficits[0]
+            threshold = sar.weights[0] * (1 - first)
+            self.assertEqual(sar.convert(nextafter(threshold, 0), ref).raw_bits[0], "0")
+            self.assertEqual(sar.convert(threshold, ref).raw_bits[0], "1")
+            errors = [sar.convert(i + 0.5, ref).code - i for i in range(sar.levels)]
+            self.assertGreaterEqual(min(errors), 0)
+            self.assertGreater(max(errors), 0)
+
     def test_reference_history_and_digital_replay(self):
         for sar in self.searches:
             features = FeatureExtractor(sar.weights, alpha=0.5, beta=0.01,
