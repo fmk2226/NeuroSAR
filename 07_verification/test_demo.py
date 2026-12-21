@@ -1,10 +1,11 @@
 """Tests for the illustrative model only."""
-import sys
+import runpy
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / '01_behavioral_model'))
-from demo import LEVELS, convert, probe
+# Keep the standalone illustrative script independent of the shared models.
+demo = runpy.run_path(str(Path(__file__).resolve().parents[1] / '01_behavioral_model' / 'demo.py'))
+LEVELS, convert, probe = demo['LEVELS'], demo['convert'], demo['probe']
 
 
 class TestSAR(unittest.TestCase):

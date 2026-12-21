@@ -9,8 +9,9 @@ A Python behavioral model of a 10-bit SAR ADC. It describes the reference droop 
 | Path | Description |
 |---|---|
 | `demo.py` | Illustrative model: a 10-bit binary SAR with a simplified reference network, showing how the previous conversion affects the current output code |
-| `nonideal/` | Non-ideal models that compute charge and reference recovery for a given CDAC switching scheme |
-| `metrics/` | Coherent-sampling FFT, spectral and linearity metrics |
+| [neurosar/adc](../neurosar/adc/) | Weighted bit trials, chronological decisions and reconstruction |
+| [neurosar/reference](../neurosar/reference/) | Nominal switching charge, reference loading and exponential recovery |
+| `nonideal/`, `metrics/` | Experiment files for nonidealities, spectral and linearity measurements |
 
 ## Technical Notes
 
@@ -22,11 +23,36 @@ A Python behavioral model of a 10-bit SAR ADC. It describes the reference droop 
 - The output file `09_results/demo/history_probe.csv` has the columns `model, previous_lsb, current_lsb, starting_deficit_fraction, ideal_code, raw_code, error_lsb`. Group rows by `current_lsb` to compare the two previous inputs. The ideal source gives identical codes. The simplified model differs at some code boundaries.
 - Limitations: the coefficients are illustrative and do not describe any real chip. The model ignores real switch charge, differential arrays, and buffer power. The sweep covers only the region near mid-scale and says nothing about full-scale performance.
 
-**Full model**
+## Matched architecture comparison
 
-- `nonideal` computes the charge drawn from the reference at each bit under the actual CDAC switching scheme, together with the reference recovery. Reference-network parameters are fitted to Spectre waveforms.
-- `metrics` computes spectral metrics with a coherent-sampling FFT.
-- An ideal-source case is always kept for comparison. With the current input fixed and the previous input varied, ideal and finite-impedance sources are compared to separate bit-settling error from inter-sample residue.
+Run from the repository root. The RC values below are illustrative and have no SKY130 fit.
+
+```shell
+python -m neurosar compare
+python -m neurosar compare --tau-ns 200 --idle-ns 100 --cdac-over-cdec 0.02
+```
+
+Both searches use [the same output width and sample rate](../00_specification/params.toml). Each record keeps all K decisions, including leading zeros. For a fixed sampling and reset interval, each trial gets `(1/fs − idle)/K`. The example gives 90 ns for K = 10 and 75 ns for K = 12. Comparator delay is neglected.
+
+The sweep uses the center of every output bin. A fresh conversion starts fully recovered. Its errors relative to the ideal code isolate settling within the conversion. A second check holds each input fixed after either the lowest or highest code center, starting each preceding conversion with a recovered reference. Count differences between the paired outputs to detect inter-sample residue. Zero differences in this finite sweep do not rule out residual voltage.
+
+For positive integer weights, the code overlap at trial i is `1 + sum(later weights) − weight[i]`. Nonnegative overlaps and a total weight of 1,023 give contiguous nominal coverage. The 12-decision vector is a candidate. With its first weight of 448, the two branches overlap from 448 to 575. If droop causes an early acceptance below 448, subsequent positive weights cannot undo it. Check error direction and magnitude before attributing a benefit to redundancy.
+
+## Reference model
+
+The single-ended array has a floating top plate, one grounded dummy unit and bottom plates initially at ground. Normalize charge by `C_total × VREF` and voltage by the nominal reference. With accepted fraction a and trial fraction f, the trial draws nominal charge `f(1 − a − f)`. On rejection, disconnect the trial capacitor from VREF before grounding it. The retained array draws an additional `a f` before the following trial.
+
+Let r be `C_total / C_dec`, b the fraction connected to the reference after switching and d the fractional deficit. Charge conservation and first-order recovery give
+
+```text
+load     = 1 + r b (1 − b)
+d_switch = d + (1 − d) r q / load
+d_after  = d_switch exp(−Δt / (tau × load))
+```
+
+Here q is the corresponding normalized charge and `tau = R_out × C_dec`. Compare after recovery using `vin_lsb >= trial × (1 − d_after)`. A rejection has zero extra settling time. After the last decision all retained capacitors disconnect together before reset. Only the unloaded network recovers during the idle interval.
+
+The model omits switch resistance, sampling feedthrough, comparator errors and differential topology. Match the CDAC sequence and comparison instants against reference waveforms before using fitted parameters. The behavioral charge estimate alone cannot establish power savings.
 
 ## Verification
 
@@ -37,4 +63,4 @@ A Python behavioral model of a 10-bit SAR ADC. It describes the reference droop 
 - With `retention = 0`, the deficit recovers fully.
 - With the ideal source, the output does not depend on the previous input. With the simplified model, it does.
 
-The full model is checked code by code with an ideal source for range endpoints, decision order, and reconstruction.
+[Search tests](../07_verification/test_sar.py) check both architectures at bin boundaries and centers, reconstruction, overlap direction, charge, timing and history. Spectral and linearity measurements use independent stimuli as described in [verification](../07_verification/README.md).

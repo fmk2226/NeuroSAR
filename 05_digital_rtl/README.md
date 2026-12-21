@@ -19,7 +19,7 @@ A SystemVerilog implementation of the digital calibration datapath, with area, t
 | Module | Function and checks |
 |---|---|
 | weight_reconstruct | Decision bit order, writable bit weights, offset, and fraction bits |
-| history_buffer, feature_extract | Updates on valid samples only, reset, and short sequences |
+| history_buffer, feature_extract | Valid-only updates, reset and short sequences. When using recursive features, use the incoming state before updating it from all K decisions |
 | weight_reg, mac_unit | Parameter write and readback, signed multiply-accumulate, and extreme values |
 | requantize, correction | Rounding, saturation, and alignment of the residual with the reconstructed code |
 | calibration_top | No dropped samples under continuous full-rate input, fixed latency, and aligned valid signals |

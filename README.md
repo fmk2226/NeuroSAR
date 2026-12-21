@@ -6,20 +6,23 @@ At the same sampling rate, input conditions, and effective number of bits (ENOB)
 
 ## Quick Start
 
-The demo uses only the Python 3.9+ standard library. Run from the repository root:
+The shared models and tests use the Python 3.11+ standard library. Run these commands from the repository root.
 
 ```shell
-python 01_behavioral_model/demo.py
+python -m neurosar compare
 python -m unittest discover -s 07_verification -v
+python 01_behavioral_model/demo.py
 ```
 
-The first command writes `09_results/demo/history_probe.csv` and overwrites it on every run. The second runs the unit tests for the illustrative model. On Windows, `py -3` also works in place of `python`. See [01_behavioral_model](01_behavioral_model/README.md) for the model and its output.
+The comparison checks both 10-bit architectures at all 1,024 code centers with an ideal reference. The tests also exercise a finite-impedance reference, digital features and energy budgets. The separate illustrative script overwrites `09_results/demo/history_probe.csv`.
+
+Use [params.toml](00_specification/params.toml) for shared weights, sampling rate, toggle width and network sizes. Supply an experiment copy with `python -m neurosar --params path/to/run.toml compare`. The [model notes](01_behavioral_model/README.md) describe finite-impedance runs. The [power notes](08_optimization/README.md) give a budget example.
 
 ## Technical Approach
 
 | Part | Implementation |
 |---|---|
-| Behavioral model, data processing, analysis | Python |
+| Behavioral model, data processing, analysis | Compare a 10-decision binary SAR and a 12-decision redundant candidate at 1 MS/s with equal time per conversion |
 | Calibration algorithms | PyTorch floating-point training, quantization-aware training, integer inference |
 | Analog front end | SkyWater 130 nm open-source PDK (SKY130). Schematics in Cadence Virtuoso and simulation in Spectre are planned. SAR timing control in Verilog-A |
 | Calibration hardware | SystemVerilog datapath, with area, timing, and power from synthesis |
@@ -30,8 +33,9 @@ This repository does not include the PDK, EDA software, technology libraries, or
 
 | Path | Contents |
 |---|---|
-| [00_specification/](00_specification/) | Milestones M1–M7 and acceptance evidence |
-| [01_behavioral_model/](01_behavioral_model/README.md) | Behavioral models of the ideal SAR and the reference network |
+| [neurosar/](neurosar/) | Shared SAR search, reference model, calibration features, integer reconstruction and budget functions |
+| [00_specification/](00_specification/) | Shared parameters, milestones M1–M7 and acceptance evidence |
+| [01_behavioral_model/](01_behavioral_model/README.md) | Behavioral experiments, switching assumptions and illustrative model |
 | [02_analog_design/](02_analog_design/README.md) | Analog front-end schematics, Verilog-A control, and simulation data export |
 | [03_dataset/](03_dataset/README.md) | Sample format, data cleaning, and train/test splits |
 | [04_deep_learning/](04_deep_learning/README.md) | Three calibration methods, quantization-aware training, and fixed-point models |
@@ -42,9 +46,9 @@ This repository does not include the PDK, EDA software, technology libraries, or
 | [09_results/](09_results/README.md) | Experiment results, metrics table, and figures |
 | [10_documentation/](10_documentation/) | Research notes, experiment log template, references, thesis, and slides |
 
-## Status
+## Model comparison
 
-Implemented so far: an illustrative behavioral model with unit tests, and header templates for samples, fixed-point formats, test vectors, and metrics. The other directories define purpose, interfaces, and verification requirements only. There are no transistor-level designs, trained models, RTL, synthesis, or layout results yet, and no conclusion on energy savings.
+Use identical stimuli for both architectures. Within each architecture, replay the same complete decision words for nominal reconstruction, calibrated bit weights, a memory polynomial and a residual MLP. Compare direct code history with a recursive estimate of reference droop. Select a method using validation accuracy, implementation cost and potential energy savings, then evaluate it on held-out sequences. A calibration budget is a break-even limit. A net saving requires power evidence and passing accuracy for both designs.
 
 ## Scope
 
