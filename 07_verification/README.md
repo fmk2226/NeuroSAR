@@ -10,6 +10,10 @@ Checks that the behavioral model, the Python fixed-point model, and the calibrat
 |---|---|
 | `test_demo.py` | Unit tests for the illustrative model. See [01_behavioral_model](../01_behavioral_model/README.md) for coverage |
 | `test_sar.py` | Both searches, reconstruction, loading, matched timing, fixed-threshold error direction and the effect of the last switch-back on history and digital features |
+| `test_search.py` | Single-decision recovery, first divergence and two preceding inputs that shift the current output together |
+| `test_linearity.py` | Transfer edges, multiple words per code, missing codes and downward transitions |
+| `test_spectrum.py` | Warm-up phase, coherent bins, harmonic folding, Nyquist power and ideal quantization |
+| `test_sweep.py` | Matched timing, continuous state replay, archived inputs, invalid configurations and overwrite protection |
 | `test_calibration.py` | Decision-only features, recursive state, valid cycles and reset |
 | `test_budget.py` | Network costs, power limits, unit conversion and infeasible cases |
 | `vectors/` | Test vectors. `vector_schema.csv` is the header |

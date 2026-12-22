@@ -1,0 +1,21 @@
+{
+  "python": "3.15.2",
+  "sha256_lf": {
+    "neurosar/__init__.py": "5984c42a08982fd104d1e6ad171d0b8a24a988e7f79937c99e40ceb2c7502119",
+    "neurosar/__main__.py": "fc25335431db9408abcbbb19d3863730b295c394853a8ac62ae455e1e9cd30e1",
+    "neurosar/_numeric.py": "052c8f34c9de90a7c7141a525ce718c1c7ceaad387a4b56f96f7577cb6350794",
+    "neurosar/adc/__init__.py": "557ffa7ef7bd4ca64e30b0c1acc7972958ec8461d06e80818c6fb99b4f169634",
+    "neurosar/calibration/__init__.py": "bbf0433460eb60722fe3cb5d38452eaaa863ee2c51815c13eb241d3543e1a8e3",
+    "neurosar/config.py": "dfe6dd4d24560123cd36ccd3d5a85a8941e45a31068dc0e66b4b4078c40c529d",
+    "neurosar/fixedpoint/__init__.py": "30efc324b97b4563a50de61f5af86ce098785475f8e613cb7f71fed5252b60fe",
+    "neurosar/metrics/__init__.py": "d74095a6382c274d2e510440c49ba9f53787eb96a12fd4d0e1016b069aa687d5",
+    "neurosar/metrics/budget.py": "a73bff70a77ffaaaec351132c44c83a30720330f2c0ff0a557999b33f39c403c",
+    "neurosar/metrics/linearity.py": "e1b50d07f4051605dbcf233ccf8d510c57b256c8d3304f4dc5d203b4e15d64a3",
+    "neurosar/metrics/search.py": "bb1a12decceb53d438d7cf8b64539baa0adf8428819a0062156aed3d069e1513",
+    "neurosar/metrics/spectrum.py": "736cff7b87f957b22a2a6559e510a87a7edb4e08b315499a0c42d70fe538079e",
+    "neurosar/reference/__init__.py": "34104af31b403dedc4f761be4ffb95f2a6b37e713e08b467f3a00c67672f7334",
+    "neurosar/sweep.py": "32e76db5f21e189f49b571359e73122e44b3d0a42899c759def606fa4a0ff2bc",
+    "params.toml": "49ae721bead04742cc6ab0ebd9f349c8c3f061415ff1ea11fd8a173d239e1a8d",
+    "sweep.toml": "5b42fc02f202517f86e7a13ce858d403f17f9582d9858d48c7396c5c0720e0e5"
+  }
+}

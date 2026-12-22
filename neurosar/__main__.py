@@ -5,44 +5,41 @@ from pathlib import Path
 
 from neurosar.adc import SAR
 from neurosar.config import DEFAULT_PARAMS, load_params
-from neurosar.fixedpoint import reconstruct
 from neurosar.metrics.budget import calibration_budget, mlp_cost
+from neurosar.metrics.search import probe_centers
 from neurosar.reference import RCReference
+from neurosar.sweep import DEFAULT_SWEEP, run_sweep
 
 
 def compare(sar: SAR, ref: RCReference | None) -> None:
     """Compare a fully recovered start with two different preceding conversions."""
     k = len(sar.weights)
-    starts = [sar.convert(v, ref).next_deficit for v in (0.5, sar.levels - 0.5)]
-    errors = history = 0
-    for target in range(sar.levels):
-        vin = target + 0.5
-        fresh = sar.convert(vin, ref)
-        if reconstruct(fresh.raw_bits, sar.weights) != fresh.code:
-            raise RuntimeError("Raw decision reconstruction failed")
-        errors += fresh.code != target
-        low, high = (sar.convert(vin, ref, start).code for start in starts)
-        history += low != high
-    if ref is None and (errors or history):
-        raise RuntimeError("Ideal-source sweep failed")
+    stats = probe_centers(sar, ref).stats
     source = f"RC dt={ref.bit_time(k) * 1e9:.4g} ns" if ref else "ideal"
-    print(f"K={k} {source} | fresh errors={errors}/{sar.levels} | "
-          f"history-dependent pairs={history}/{sar.levels}")
+    print(f"K={k} {source} | fresh errors={stats.fresh_errors}/{sar.levels} | "
+          f"history-dependent pairs={stats.history_pairs}/{sar.levels}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--params", type=Path, default=DEFAULT_PARAMS)
     commands = parser.add_subparsers(dest="command", required=True)
-    sweep = commands.add_parser("compare", help="check both searches at every code center")
-    sweep.add_argument("--tau-ns", type=float, help="unloaded R_out * C_dec in ns")
-    sweep.add_argument("--idle-ns", type=float, help="sampling and reset time in ns")
-    sweep.add_argument("--cdac-over-cdec", type=float, help="total CDAC / decoupling capacitance")
+    check = commands.add_parser("compare", help="check both searches at every code center")
+    check.add_argument("--tau-ns", type=float, help="unloaded R_out * C_dec in ns")
+    check.add_argument("--idle-ns", type=float, help="sampling and reset time in ns")
+    check.add_argument("--cdac-over-cdec", type=float, help="total CDAC / decoupling capacitance")
+    sweep = commands.add_parser("sweep", help="archive a matched reference-network experiment")
+    sweep.add_argument("--config", type=Path, default=DEFAULT_SWEEP)
+    sweep.add_argument("--out", type=Path, required=True, help="new results directory")
     budget = commands.add_parser("budget", help="estimate break-even limits in microwatts")
     for name in ("baseline", "core", "ref", "overhead"):
         budget.add_argument(f"--{name}-uw", type=float, required=True)
     args = parser.parse_args()
     try:
+        if args.command == "sweep":
+            count = run_sweep(args.params, args.config, args.out)
+            print(f"Saved {count} behavioral cases in {args.out}")
+            return
         params = load_params(args.params)
         if args.command == "compare":
             rc_inputs = (args.tau_ns, args.idle_ns, args.cdac_over_cdec)

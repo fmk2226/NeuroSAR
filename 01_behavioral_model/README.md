@@ -11,7 +11,8 @@ A Python behavioral model of a 10-bit SAR ADC. It describes the reference droop 
 | `demo.py` | Illustrative model: a 10-bit binary SAR with a simplified reference network, showing how the previous conversion affects the current output code |
 | [neurosar/adc](../neurosar/adc/) | Weighted bit trials, chronological decisions and reconstruction |
 | [neurosar/reference](../neurosar/reference/) | Nominal switching charge, reference loading and exponential recovery |
-| `nonideal/`, `metrics/` | Experiment files for nonidealities, spectral and linearity measurements |
+| [Reference grid](nonideal/reference_sweep.toml) | Normalized RC parameters and coherent tone settings for the [sweep](../neurosar/sweep.py) |
+| [Search](../neurosar/metrics/search.py), [linearity](../neurosar/metrics/linearity.py), [spectrum](../neurosar/metrics/spectrum.py) | Decision faults, transfer edges and coherent FFT metrics |
 
 ## Technical Notes
 
@@ -37,6 +38,34 @@ Both searches use [the same output width and sample rate](../00_specification/pa
 The sweep uses the center of every output bin. A fresh conversion starts fully recovered. Its errors relative to the ideal code isolate settling within the conversion. A second check holds each input fixed after either the lowest or highest code center, starting each preceding conversion with a recovered reference. Count differences between the paired outputs to detect inter-sample residue. Zero differences in this finite sweep do not rule out residual voltage.
 
 For positive integer weights, the code overlap at trial i is `1 + sum(later weights) − weight[i]`. Nonnegative overlaps and a total weight of 1,023 give contiguous nominal coverage. The 12-decision vector is a candidate. With its first weight of 448, the two branches overlap from 448 to 575. If droop causes an early acceptance below 448, subsequent positive weights cannot undo it. Check error direction and magnitude before attributing a benefit to redundancy.
+
+## Reference sweep
+
+From the repository root, choose a new directory on every run.
+
+```shell
+python -m neurosar sweep --config 01_behavioral_model/nonideal/reference_sweep.toml --out 09_results/runs/local/grid
+```
+
+The [configuration](nonideal/reference_sweep.toml) pairs both searches at each point in the Cartesian product of unloaded time constant and capacitance ratio, plus one ideal control per search. Each pair uses the same period, idle time, current inputs, preceding inputs and coherent tone. The two RC coordinates vary independently. Changing the decoupling capacitance alone at fixed output resistance would also change the unloaded time constant.
+
+### Three starts per input
+
+The center probe uses the same current input after full recovery, after 0.5 LSB and after 1023.5 LSB. Each preceding conversion starts fully recovered. Report the signed fresh error range and compare each history against the fresh output as well as against the other history. Both histories can move the output together. These two inputs probe history dependence without bounding the worst case.
+
+For each fresh conversion, record the first decision that differs from the ideal search. After that point the prefixes can differ, so later word differences do not count as independent faults. The peak threshold drop at each trial uses all actual fresh paths, including paths that have already diverged.
+
+### Single-decision faults
+
+At each code center, invert exactly one ideal decision and repeat the remaining ideal comparisons from the altered prefix. With prefix value p, weight w and remaining sum S, a false rejection can recover an integer target in `[p + w, p + S]` if that prefix is reachable. A false acceptance already exceeds the target. The fault counts enumerate reachable prefixes and trials, with no probability model for physical faults.
+
+### Static and dynamic measurements
+
+The static search starts recovered at each input. Within one decision word the thresholds are fixed by its prefixes. The next input boundary is the smallest rejected threshold, with equality taking the upper branch. Walking these boundaries avoids a finite ramp step. Adjacent words with the same output merge. A skipped code has zero width. For monotone outputs, report peak absolute transition error (INL) and peak absolute width error (DNL) in nominal LSBs, with fixed endpoints 0 and 1024, both end bins included and no gain or offset removal. If the code decreases, report reversals and missing codes and leave both peaks blank.
+
+The coherent sine uses `fin = cycles × fs / n`, a power-of-two record length and a coprime bin below Nyquist. Zero dBFS means a peak of half the input range around midscale. Start recovered at sample `−warmup`, carry the reference state continuously and analyze samples 0 through `n−1` with a rectangular window. The one-sided spectrum doubles interior bin powers and counts Nyquist once. SNDR compares the fundamental to all remaining non-DC power including harmonics. SFDR uses the strongest remaining bin. Report `ENOB = (SNDR − 1.76) / 6.02` without amplitude correction.
+
+See the [archive layout](../09_results/README.md) and [worked experiment](../10_documentation/notes/2026-12-22-m1-rc-01.md).
 
 ## Reference model
 

@@ -10,11 +10,14 @@ The shared models and tests use the Python 3.11+ standard library. Run these com
 
 ```shell
 python -m neurosar compare
+python -m neurosar sweep --out 09_results/runs/local/example
 python -m unittest discover -s 07_verification -v
 python 01_behavioral_model/demo.py
 ```
 
 The comparison checks both 10-bit architectures at all 1,024 code centers with an ideal reference. The tests also exercise a finite-impedance reference, digital features and energy budgets. The separate illustrative script overwrites `09_results/demo/history_probe.csv`.
+
+The sweep requires a new output directory. It compares the two searches across a [reference grid](01_behavioral_model/nonideal/reference_sweep.toml) and records settling, history, single-decision recovery, static linearity and coherent sine measurements. See the [experiment record](10_documentation/notes/2026-12-22-m1-rc-01.md) for assumptions and results.
 
 Use [params.toml](00_specification/params.toml) for shared weights, sampling rate, toggle width and network sizes. Supply an experiment copy with `python -m neurosar --params path/to/run.toml compare`. The [model notes](01_behavioral_model/README.md) describe finite-impedance runs. The [power notes](08_optimization/README.md) give a budget example.
 

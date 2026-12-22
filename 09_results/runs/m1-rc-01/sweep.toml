@@ -1,0 +1,11 @@
+# Normalized single-ended sensitivity study. No fitted process values.
+study_id = "m1-rc-01"
+idle_ns = 100
+tau_ns = [50, 200, 500]
+cdac_over_cdec = [0.01, 0.02, 0.05]
+
+[tone]
+n = 4096
+cycles = 401
+amplitude_dbfs = -0.5
+warmup = 64
