@@ -12,7 +12,15 @@ from neurosar.sweep import DEFAULT_SWEEP, run_sweep
 
 
 def compare(sar: SAR, ref: RCReference | None) -> None:
-    """Compare a fully recovered start with two different preceding conversions."""
+    """Print two counts for the full input range.
+
+    The first counts wrong codes with VREF fully recovered at the start.
+    The second counts inputs that give different codes after low and high samples.
+
+    Args:
+        sar: SAR ADC to test at every code center.
+        ref: RC reference model, or None for an ideal source.
+    """
     k = len(sar.weights)
     stats = probe_centers(sar, ref).stats
     source = f"RC dt={ref.bit_time(k) * 1e9:.4g} ns" if ref else "ideal"
@@ -21,6 +29,7 @@ def compare(sar: SAR, ref: RCReference | None) -> None:
 
 
 def main():
+    """Run the comparison, reference sweep, or power budget from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--params", type=Path, default=DEFAULT_PARAMS)
     commands = parser.add_subparsers(dest="command", required=True)

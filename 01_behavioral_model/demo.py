@@ -1,4 +1,4 @@
-"""Illustrative model: probe how a simplified reference network remembers a previous conversion."""
+"""Use an illustrative SAR model to show how one sample can affect the next."""
 import csv
 from pathlib import Path
 
@@ -8,10 +8,17 @@ LEVELS = 1 << BITS
 
 
 def convert(vin_lsb, droop=0.0, pulse=0.0, retention=0.94):
-    """Return the unsigned SAR code and normalized reference deficit.
+    """Convert one input sample with a simplified 10-bit SAR ADC.
 
-    pulse is an illustrative per-weight perturbation, not a device parameter.
-    retention is the fraction of the deficit left after one bit interval.
+    Args:
+        vin_lsb: Input voltage in LSBs, from 0 to 1024 inclusive.
+        droop: Fraction of nominal VREF missing at the start of the conversion.
+        pulse: Scale factor for the drop caused by each switch. The drop is
+            proportional to the bit weight. Use 0 for an ideal reference.
+        retention: Fraction of the drop left after one bit interval.
+
+    Returns:
+        The output code and the fractional drop in VREF after the last trial.
     """
     if not (0 <= vin_lsb <= LEVELS and 0 <= retention <= 1
             and 0 <= droop < 1 and 0 <= pulse < 1):
@@ -32,6 +39,12 @@ def convert(vin_lsb, droop=0.0, pulse=0.0, retention=0.94):
 
 
 def probe():
+    """Compare the same input near midscale after a low or high sample.
+
+    Yields:
+        One row with the model name, previous and current inputs in LSBs,
+        starting VREF deficit, ideal code, output code, and error in LSBs.
+    """
     for case, pulse in [('ideal', 0.0), ('toy_rc', 0.005)]:
         for i in range(65):
             current = 504 + i / 8
@@ -44,6 +57,7 @@ def probe():
 
 
 def main():
+    """Save history_probe.csv and print the number of pairs with different codes."""
     path = ROOT / '09_results' / 'demo' / 'history_probe.csv'
     path.parent.mkdir(exist_ok=True, parents=True)
     rows = list(probe())

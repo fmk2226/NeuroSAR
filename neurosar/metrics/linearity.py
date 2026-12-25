@@ -1,4 +1,4 @@
-"""Static code transitions for the single-ended SAR with a recovered reference."""
+"""Measure static ADC linearity with a fully recovered reference."""
 
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -10,6 +10,19 @@ from neurosar.reference import RCReference
 
 @dataclass(frozen=True)
 class Linearity:
+    """Static linearity measurements across the full input range.
+
+    If the output code ever decreases as the input rises, both peak errors
+    are None and edges_lsb is empty.
+
+    Attributes:
+        inl_peak_lsb: Largest absolute error in a code transition, in LSBs.
+        dnl_peak_lsb: Largest absolute deviation from the ideal width of one LSB.
+        missing_codes: Number of output codes the ADC never produces.
+        reversals: Number of transitions to a lower output code.
+        edges_lsb: Code boundaries in LSBs, including both ends of the input range.
+    """
+
     inl_peak_lsb: float | None
     dnl_peak_lsb: float | None
     missing_codes: int
@@ -18,7 +31,15 @@ class Linearity:
 
 
 def _intervals(sar: SAR, reference: RCReference | None) -> Iterator[tuple[float, int]]:
-    """Walk reachable decision words in input order, yielding left edge and code."""
+    """Find where each decision word first appears as the input rises.
+
+    Args:
+        sar: SAR ADC to test.
+        reference: RC reference model, or None for an ideal source.
+
+    Yields:
+        The lower edge of each range in LSBs and its output code.
+    """
     left = 0.0
     while left < sar.levels:
         out = sar.convert(left, reference)
@@ -38,10 +59,17 @@ def _intervals(sar: SAR, reference: RCReference | None) -> Iterator[tuple[float,
 
 
 def linearity(sar: SAR, reference: RCReference | None = None) -> Linearity:
-    """Use nominal LSBs, fixed endpoints and no gain or offset removal.
+    """Measure static linearity with the reference fully recovered at each input.
 
-    Edges include both endpoints. Skipped codes have zero width. A downward
-    transition invalidates the ordered edge list and both peak metrics.
+    The calculation uses fixed endpoints and keeps gain and offset errors.
+    Each missing code has zero width.
+
+    Args:
+        sar: SAR ADC to test.
+        reference: RC reference model, or None for an ideal source.
+
+    Returns:
+        Peak INL and DNL, missing code and reversal counts, and code boundaries.
     """
     edges = [0.0]
     seen = set()

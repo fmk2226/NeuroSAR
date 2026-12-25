@@ -1,4 +1,4 @@
-"""Read a versioned set of experiment parameters from a repository checkout."""
+"""Load shared SAR and calibration settings from a TOML file."""
 
 from dataclasses import dataclass
 from math import isfinite
@@ -13,6 +13,16 @@ DEFAULT_PARAMS = Path("00_specification/params.toml")
 
 @dataclass(frozen=True)
 class Parameters:
+    """Store the settings shared by both SAR searches.
+
+    Attributes:
+        fs_hz: Sampling rate in Hz.
+        binary: SAR model with one trial per output bit.
+        redundant: SAR model with extra trials at the same output width.
+        msb_count: Number of leading bits to check for changes between samples.
+        shapes: MLP layer sizes in (input, hidden, output) order.
+    """
+
     fs_hz: float
     binary: SAR
     redundant: SAR
@@ -21,6 +31,14 @@ class Parameters:
 
 
 def load_params(path: Path = DEFAULT_PARAMS) -> Parameters:
+    """Read and validate the ADC and calibration settings.
+
+    Args:
+        path: Path to the TOML file. Defaults to 00_specification/params.toml.
+
+    Returns:
+        A Parameters object with both SAR models and the calibration settings.
+    """
     with path.open("rb") as stream:
         data = tomllib.load(stream)
     adc, cal = data["adc"], data["calibration"]

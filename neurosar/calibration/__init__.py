@@ -1,11 +1,25 @@
-"""Causal features available to the digital calibrator."""
+"""Build calibration features from SAR decisions and reconstructed codes."""
 
 from neurosar._numeric import finite_real, positive_integer
 from neurosar.reference import switching_charge
 
 
 class FeatureExtractor:
-    """Produce four feature sets from the same stream of valid conversions."""
+    """Track recent codes and estimate reference droop for one sample sequence.
+
+    Args:
+        weights: Nominal bit weights in decision order, in LSBs.
+        alpha: Fraction of the previous droop estimate to keep (0 <= alpha < 1).
+        beta: Nonnegative scale factor for the charge drawn by each conversion.
+        msb_count: Number of leading decisions to compare between valid samples.
+
+    Attributes:
+        levels: Sum of the weights plus one for the grounded dummy capacitor.
+        _last_msbs: Leading bits of the last valid sample, or None after reset.
+        _previous: Most recent valid code.
+        _older: Valid code just before _previous.
+        _droop: Estimated reference drop at the start of the next valid sample.
+    """
 
     def __init__(
         self, weights: tuple[int, ...], *, alpha: float, beta: float, msb_count: int
@@ -26,12 +40,20 @@ class FeatureExtractor:
         self.reset()
 
     def reset(self) -> None:
-        """Start a new chip or sequence with no previous decision word."""
+        """Clear the history and droop estimate before a new chip or sequence."""
         self._last_msbs = None
         self._previous = self._older = self._droop = 0.0
 
     def _charge(self, raw_bits: str) -> float:
-        """Count each trial and every switch-back, including a rejected last bit."""
+        """Estimate the charge drawn by one conversion from its decision bits.
+
+        Args:
+            raw_bits: One binary digit per trial, in decision order.
+
+        Returns:
+            Total normalized charge for all trials, including the extra charge
+            each time a rejected capacitor switches back to ground.
+        """
         accepted = 0
         charge = 0.0
         for bit, weight in zip(raw_bits, self.weights):
@@ -46,7 +68,24 @@ class FeatureExtractor:
     def step(
         self, raw_bits: str, code: float, *, valid: bool = True
     ) -> dict[str, tuple[float, ...]] | None:
-        """Use the incoming droop estimate, then update it for the next sample."""
+        """Build four feature sets, then update the history for the next sample.
+
+        The toggle count tracks how many leading bits changed since the last
+        valid sample. Missing codes and the first toggle count start at zero.
+
+        A = (current code,)
+        B = (current code, previous code, code two samples ago)
+        C = (current code, previous code, code two samples ago, toggle count)
+        D = (current code, droop estimate before this sample, toggle count)
+
+        Args:
+            raw_bits: One binary digit per trial, including leading zeros.
+            code: Reconstructed code for this sample. It can be fractional.
+            valid: If False, skip this sample and leave the history unchanged.
+
+        Returns:
+            A dictionary mapping A through D to feature tuples, or None if skipped.
+        """
         if not valid:
             return None
         if (not isinstance(raw_bits, str) or len(raw_bits) != len(self.weights)

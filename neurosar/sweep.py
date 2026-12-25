@@ -1,4 +1,4 @@
-"""Reproducible matched-timing SAR experiments from a repository checkout."""
+"""Compare two SAR searches at the same sample rate and idle time."""
 
 import csv
 from dataclasses import asdict
@@ -24,6 +24,18 @@ METRICS_HEADER = Path("09_results/metrics.csv")
 
 
 def _references(fs_hz, idle_ns, tau_ns, cdac_over_cdec):
+    """Generate an ideal reference followed by all combinations of RC settings.
+
+    Args:
+        fs_hz: Sampling rate in Hz.
+        idle_ns: Time for sampling and reset in nanoseconds.
+        tau_ns: List of unloaded time constants in nanoseconds.
+        cdac_over_cdec: List of CDAC to decoupling capacitance ratios.
+
+    Yields:
+        A label, time constant, capacitance ratio, and reference model.
+        For the ideal case, all three values after the label are None.
+    """
     if not finite_real(idle_ns) or not 0 <= idle_ns < 1e9 / fs_hz:
         raise ValueError("idle_ns must be nonnegative and shorter than one sample")
     for axis in (tau_ns, cdac_over_cdec):
@@ -38,6 +50,19 @@ def _references(fs_hz, idle_ns, tau_ns, cdac_over_cdec):
 
 def _measure_tone(path: Path, sar: SAR, ref: RCReference | None,
                   stimulus: tuple[float, ...], warmup: int, cycles: int) -> Spectrum:
+    """Record consecutive sine samples and measure the spectrum after warm-up.
+
+    Args:
+        path: CSV file for all samples, including warm-up.
+        sar: SAR ADC to test.
+        ref: RC reference model, or None for an ideal source.
+        stimulus: Input samples in LSBs, starting with the warm-up samples.
+        warmup: Number of initial samples to skip in the FFT.
+        cycles: Number of sine cycles in the remaining samples.
+
+    Returns:
+        SNDR, SFDR, and ENOB for the samples after warm-up.
+    """
     deficit = 0.0
     codes = []
     with path.open("w", newline="", encoding="utf-8") as stream:
@@ -53,6 +78,7 @@ def _measure_tone(path: Path, sar: SAR, ref: RCReference | None,
 
 
 def _write_table(path: Path, rows: list[dict], header=None) -> None:
+    """Write a CSV file using the given header or the keys of the first row."""
     with path.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=header or list(rows[0]))
         writer.writeheader()
@@ -60,7 +86,7 @@ def _write_table(path: Path, rows: list[dict], header=None) -> None:
 
 
 def _write_manifest(folder: Path) -> None:
-    """Identify local code even when the working tree has uncommitted edits."""
+    """Save the Python version and hashes of the source and input files."""
     package = Path(__file__).resolve().parent
     inputs = {p.relative_to(package.parent).as_posix(): p for p in package.rglob("*.py")}
     inputs.update({name: folder / name for name in ("params.toml", "sweep.toml")})
@@ -74,6 +100,14 @@ def _write_manifest(folder: Path) -> None:
 
 
 def _experiment(folder: Path) -> int:
+    """Run both SAR searches with each reference and save the results.
+
+    Args:
+        folder: Directory containing copies of params.toml and sweep.toml.
+
+    Returns:
+        Number of rows in sweep.csv, one per search and reference pair.
+    """
     params = load_params(folder / "params.toml")
     config = tomllib.loads((folder / "sweep.toml").read_text(encoding="utf-8"))
     study = config.pop("study_id")
@@ -125,7 +159,17 @@ def _experiment(folder: Path) -> int:
 
 
 def run_sweep(params: Path, config: Path, out: Path) -> int:
-    """Publish a complete directory, leaving existing results untouched."""
+    """Run the reference sweep and save the completed experiment in a new folder.
+
+    Args:
+        params: Path to the TOML file with ADC and calibration settings.
+        config: Path to the TOML file with RC settings and sine wave parameters.
+        out: Directory for input copies, raw samples, and summary tables.
+            This path must not already exist.
+
+    Returns:
+        Number of cases run across both SAR searches.
+    """
     if out.exists():
         raise FileExistsError(f"Choose a new results directory: {out}")
     out.parent.mkdir(parents=True, exist_ok=True)
